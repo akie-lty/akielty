@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>手势控制的3D粒子圣诞树</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            background-color: rgba(0, 0, 0, 0.8);
+        }
+        canvas {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/build/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
+    <script>
+        // 初始化 THREE.js 场景
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ alpha: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        document.body.appendChild(renderer.domElement);
+
+        // 添加粒子系统和树的元素
+        const particles = new THREE.Group();
+        scene.add(particles);
+
+        function createParticle() {
+            const geometry = new THREE.SphereGeometry(0.1, 8, 8);
+            const material = new THREE.MeshStandardMaterial({ color: Math.random() > 0.5 ? 'gold' : 'red', metalness: 0.5, roughness: 0.5 });
+            const particle = new THREE.Mesh(geometry, material);
+            particle.position.set(Math.random() * 5 - 2.5, Math.random() * 5 - 2.5, Math.random() * 5 - 2.5);
+            particles.add(particle);
+        }
+
+        for (let i = 0; i < 100; i++) {
+            createParticle();
+        }
+
+        // 添加光源
+        const light = new THREE.AmbientLight(0x404040);
+        scene.add(light);
+        const pointLight = new THREE.PointLight(0xffffff, 1, 100);
+        pointLight.position.set(10, 10, 10);
+        scene.add(pointLight);
+
+        camera.position.z = 5;
+
+        // MediaPipe Hands 初始化
+        const hands = new Hands({ locateFile: (file) => {
+            return `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`;
+        }});
+
+        hands.setOptions({
+            maxNumHands: 1,
+            minDetectionConfidence: 0.5,
+            minTrackingConfidence: 0.5
+        });
+
+        hands.onResults(onHandsResults);
+
+        async function setupCamera() {
+            const video = document.createElement('video');
+            video.srcObject = await navigator.mediaDevices.getUserMedia({ video: true });
+            video.play();
+
+            const canvasElement = document.createElement('canvas');
+            const ctx = canvasElement.getContext('2d');
+
+            function detectHands() {
+                ctx.drawImage(video, 0, 0, canvasElement.width, canvasElement.height);
+                hands.send({ image: canvasElement });
+                requestAnimationFrame(detectHands);
+            }
+
+            detectHands();
+            return video;
+        }
+
+        async function init() {
+            const video = await setupCamera();
+            document.body.appendChild(video);
+            render();
+        }
+
+        function onHandsResults(results) {
+            // 这里处理手势识别及状态转换逻辑
+            // 例如：握拳、打开手掌、手旋转等
+        }
+
+        function render() {
+            requestAnimationFrame(render);
+            renderer.render(scene, camera);
+        }
+
+        init();
+    </script>
+</body>
+</html>
